@@ -14,5 +14,5 @@
     "expo-env.d.ts",
     "global.d.ts"
   ],
-  "exclude": ["example"]
+  "exclude": ["example", "supabase"]
 }

@@ -50,7 +50,7 @@ serve(async (req) => {
     });
 
     const prompt = `
-      You are an expert at matching lost items with found items. Your goal is to identify ALL potential matches, even if they are only partially similar.
+      You are an expert at matching lost items with found items. 
       
       User's Lost Item Description: "${ticketDescription}"
       
@@ -58,22 +58,35 @@ serve(async (req) => {
       ${potentialMatches.map((item: any) => `ID ${item.id}: ${item.description}`).join('\n')}
       
       Task:
-      Compare the lost item description against each potential found item. 
-      Be VERY LENIENT. You are looking for REASONABLE POSSIBILITIES, not exact matches.
-      
-      Examples of when to include an ID:
-      - Lost: "Blue water bottle" | Found: "Blue Hydroflask" -> MATCH
-      - Lost: "iPhone with clear case" | Found: "Smartphone" -> MATCH
-      - Lost: "Keys with a red lanyard" | Found: "Set of keys" -> MATCH
-      - Lost: "Black backpack" | Found: "Dark colored bag" -> MATCH
-      
-      It is much better to show the user extra items than to miss a single item that might be theirs.
-      Include the ID if the category matches or if the description has any overlapping keywords or themes.
-      
-      Return the IDs of all likely and possible matches in a JSON object with a "matchingIds" array.
+        Compare the lost item description against each found item. Return only found items that could plausibly be the SAME PHYSICAL OBJECT the person lost.
+          
+        Step 1: Identify the object type.
+        For the lost item and each found item, determine the core object type (the noun), ignoring brand, color, and size. Treat synonyms and brand-name/generic pairs as the same type (e.g. "Pencil" = "Stylus" = "Apple Pencil", "Smartphone" = "iPhone", "Water bottle" = "Hydroflask", "Laptop" = "MacBook", "Earbuds" = "AirPods").
+          
+        Step 2: Require a type match.
+        Only continue if the object types are the same or clearly interchangeable. If the types differ, EXCLUDE the item. This is absolute, regardless of shared brand, color, material, or location.
+        - Accessories are NOT the thing they accompany (phone case ≠ phone, laptop sleeve ≠ laptop, keychain ≠ keys), unless the lost description is itself ambiguous about which one it means.
+        - Different products from the same brand are different types (Apple Pencil ≠ AirPods ≠ Apple Watch ≠ iPhone).
+          
+        Step 3: Be lenient on details ONLY for items that passed Step 2.
+        Do NOT exclude a type-matched item because of differences in color, size, condition, wording, or minor features. Descriptions are written by different people from memory, so they often disagree on details. Only exclude a type-matched item if a detail directly and clearly contradicts the lost item in a way that can't be a mistake (e.g. a "left-handed baseball glove" vs. a "child's pink mitten with a bunny logo" is too different; "black" vs. "dark gray" is not).
+          
+        Step 4: If the lost description is vague (e.g. "my bag", "something electronic"), include items whose type fits within that vague category, but never items outside it.
+          
+        Examples:
+        - Lost: "Apple Pencil" / Found: "Stylus for iPad", "white Apple pencil" -> MATCH
+        - Lost: "Apple Pencil" / Found: "AirPods Pro", "Apple Watch", "iPhone 13" -> NO MATCH (same brand, different object)
+        - Lost: "blue Hydroflask" / Found: "green water bottle", "silver Nalgene" -> MATCH (type matches, color differs)
+        - Lost: "blue Hydroflask" / Found: "blue backpack", "blue umbrella" -> NO MATCH (same color, different object)
+        - Lost: "black iPhone" / Found: "iPhone in clear case", "Samsung phone" -> MATCH
+        - Lost: "black iPhone" / Found: "black phone charger", "black wallet" -> NO MATCH
+          
+        When uncertain about a DETAIL, include the item. When uncertain about the OBJECT TYPE, exclude it.
+          
+        Return a JSON object: {"matchingIds": [...]}
     `;
 
-    console.log("Found: Calling Gemini 3.6 Flash for semantic matching...");
+    console.log("Found: Calling Gemini 3.8 Flash for semantic matching...");
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const text = response.text();
