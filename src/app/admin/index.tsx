@@ -8,26 +8,42 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Stack.Screen options={{ headerShown: false, title: "Michigan Found" }} />
+      <Stack.Screen options={{ headerShown: false, title: "Found Admin" }} />
       <View style={styles.container}>
         <View style={styles.hero}>
-          <Text style={styles.title}>Admin View</Text>
-          <Text style={styles.subtitle}>Report a lost item and help it get back to campus.</Text>
+          <Text style={styles.kicker}>Staff Control Panel</Text>
+          <Text style={styles.title}>Admin Portal</Text>
+          <View style={styles.accentBar} />
+          <Text style={styles.subtitle}>Log found items and manage campus inventory.</Text>
         </View>
+
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/admin/lost" as Href)}
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.buttonText}>Report lost item</Text>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.cardTitle}>New Report</Text>
+              <Text style={styles.cardSubtitle}>Catalog a newly found item with AI identification.</Text>
+            </View>
+            <View style={styles.button}>
+              <Text style={styles.buttonText}>Report Lost Item</Text>
+            </View>
           </Pressable>
+
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/admin/tickets" as Href)}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.secondaryButtonText}>View all tickets</Text>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.cardTitle}>Inventory</Text>
+              <Text style={styles.cardSubtitle}>Review and manage all submitted items and tickets.</Text>
+            </View>
+            <View style={styles.secondaryButton}>
+              <Text style={styles.secondaryButtonText}>View All Tickets</Text>
+            </View>
           </Pressable>
         </View>
       </View>

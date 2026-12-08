@@ -49,7 +49,7 @@ export default function TicketsScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={[]}>
       <Stack.Screen options={{ headerShown: false, title: "Tickets" }} />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 32 }]}>
         <Text style={styles.pageTitle}>Your Past Lost Items</Text>
         {tickets.length === 0 ? (
           <View style={styles.previewCard}>

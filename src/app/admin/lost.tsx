@@ -111,7 +111,6 @@ export default function LostItemForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [categoryOpen, setCategoryOpen] = useState(false);
-  const [buildingOpen, setBuildingOpen] = useState(false);
   const [descriptionConfirmOpen, setDescriptionConfirmOpen] = useState(false);
   const [descriptionEditOpen, setDescriptionEditOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -194,10 +193,10 @@ export default function LostItemForm() {
   }
 
   async function submitReport() {
-    if (!category || !description || !location || !selectedBuilding) {
+    if (!category || !description || !location) {
       Alert.alert(
         "Missing information",
-        "Please fill in all fields and select a building."
+        "Please fill in all fields."
       );
       return;
     }
@@ -213,7 +212,7 @@ export default function LostItemForm() {
         category,
         description,
         found_at: lostAt.toISOString(),
-        building_id: selectedBuilding.id,
+        building_id: selectedBuilding ? selectedBuilding.id : 1, // Fallback to building ID 1 if no match
         location_detail: location,
         status: "available",
         image_path,
@@ -432,36 +431,6 @@ export default function LostItemForm() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => setBuildingOpen(true)}
-            style={({ pressed }) => [
-              styles.fieldCard,
-              pressed && styles.fieldCardPressed,
-            ]}
-          >
-            <View style={styles.fieldCopy}>
-              <Text style={styles.fieldLabel}>Found in building</Text>
-              <Text
-                style={
-                  selectedBuilding ? styles.fieldValue : styles.fieldPlaceholder
-                }
-              >
-                {selectedBuilding ? selectedBuilding.name : "Select building"}
-              </Text>
-            </View>
-            <SymbolView
-              name={{
-                ios: "chevron.right",
-                android: "chevron_right",
-                web: "chevron_right",
-              }}
-              tintColor={MAIZE}
-              size={18}
-              fallback={<Text style={styles.chevronFallback}>›</Text>}
-            />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
             onPress={() => {
               setLocationDraft(location);
               setLocationOpen(true);
@@ -472,7 +441,7 @@ export default function LostItemForm() {
             ]}
           >
             <View style={styles.fieldCopy}>
-              <Text style={styles.fieldLabel}>Location lost</Text>
+              <Text style={styles.fieldLabel}>Location found</Text>
               <Text
                 style={location ? styles.fieldValue : styles.fieldPlaceholder}
               >
@@ -481,6 +450,11 @@ export default function LostItemForm() {
                     ? "Finding current location..."
                     : "Add a campus location")}
               </Text>
+              {selectedBuilding && (
+                <Text style={{ fontSize: 12, color: MAIZE, fontWeight: '600', marginTop: 2 }}>
+                  Matched to: {selectedBuilding.name}
+                </Text>
+              )}
             </View>
             <SymbolView
               name={{
@@ -584,37 +558,6 @@ export default function LostItemForm() {
         </Pressable>
       </Modal>
 
-      <Modal visible={buildingOpen} transparent animationType="fade">
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setBuildingOpen(false)}
-        >
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Select Building</Text>
-            <ScrollView style={{ maxHeight: 400 }}>
-              {buildings.map((b) => (
-                <Pressable
-                  key={b.id}
-                  style={[
-                    styles.optionRow,
-                    selectedBuilding?.id === b.id && styles.optionRowSelected,
-                    { marginBottom: 8 }
-                  ]}
-                  onPress={() => {
-                    setSelectedBuilding(b);
-                    setBuildingOpen(false);
-                  }}
-                >
-                  <Text style={selectedBuilding?.id === b.id ? [styles.optionText, { fontWeight: '700' }] : styles.optionText}>
-                    {b.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
-
       <Modal visible={descriptionConfirmOpen} transparent animationType="fade">
         <Pressable
           style={styles.modalBackdrop}
@@ -700,8 +643,16 @@ export default function LostItemForm() {
             <Pressable
               style={styles.modalSave}
               onPress={() => {
+                const trimmedLocation = locationDraft.trim();
                 locationTouchedRef.current = true;
-                setLocation(locationDraft.trim());
+                setLocation(trimmedLocation);
+                
+                // Try to match the new location to a building
+                const match = buildings.find(
+                  (b: Building) => b.name.toLowerCase() === trimmedLocation.toLowerCase()
+                );
+                setSelectedBuilding(match || null);
+                
                 setLocationOpen(false);
               }}
             >

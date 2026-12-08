@@ -13,24 +13,37 @@ export default function Index() {
         <View style={styles.hero}>
           <Text style={styles.kicker}>University of Michigan</Text>
           <Text style={styles.title}>Michigan Found</Text>
-          <Text style={styles.subtitle}>Welcome to the University of Michigan Lost and Found system.</Text>
+          <View style={styles.accentBar} />
+          <Text style={styles.subtitle}>Welcome to the official campus lost and found ecosystem.</Text>
         </View>
-        <View style={styles.accentBar} />
+
         <View style={styles.actions}>
-          <Text style={styles.prompt}>Sign in to your account to get started.</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/client" as Href)}
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.buttonText}>Student View</Text>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.cardTitle}>Student Portal</Text>
+              <Text style={styles.cardSubtitle}>Search for your lost items across campus buildings.</Text>
+            </View>
+            <View style={styles.button}>
+              <Text style={styles.buttonText}>Enter Student View</Text>
+            </View>
           </Pressable>
+
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/admin" as Href)}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [styles.card, pressed && styles.buttonPressed, { borderColor: "rgba(255, 203, 5, 0.3)" }]}
           >
-            <Text style={styles.secondaryButtonText}>Admin View</Text>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.cardTitle}>Staff Admin</Text>
+              <Text style={styles.cardSubtitle}>Manage found inventory and process student reports.</Text>
+            </View>
+            <View style={styles.secondaryButton}>
+              <Text style={styles.secondaryButtonText}>Enter Admin View</Text>
+            </View>
           </Pressable>
         </View>
       </View>

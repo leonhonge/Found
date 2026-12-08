@@ -8,26 +8,42 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Stack.Screen options={{ headerShown: false, title: "Michigan Found" }} />
+      <Stack.Screen options={{ headerShown: false, title: "Found Student" }} />
       <View style={styles.container}>
         <View style={styles.hero}>
-          <Text style={styles.title}>Student View</Text>
-          <Text style={styles.subtitle}>Find your lost item and make sure it gets back to you.</Text>
+          <Text style={styles.kicker}>Student Services</Text>
+          <Text style={styles.title}>Student Portal</Text>
+          <View style={styles.accentBar} />
+          <Text style={styles.subtitle}>Find your lost items and track your active inquiries.</Text>
         </View>
+
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/client/lost" as Href)}
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.buttonText}>Find lost item</Text>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.cardTitle}>Find Lost Item</Text>
+              <Text style={styles.cardSubtitle}>Start a search for an item you lost on campus.</Text>
+            </View>
+            <View style={styles.button}>
+              <Text style={styles.buttonText}>Start Search</Text>
+            </View>
           </Pressable>
+
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/client/tickets" as Href)}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.secondaryButtonText}>View your past tickets</Text>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.cardTitle}>Past Tickets</Text>
+              <Text style={styles.cardSubtitle}>View your history of reports and their status.</Text>
+            </View>
+            <View style={styles.secondaryButton}>
+              <Text style={styles.secondaryButtonText}>View History</Text>
+            </View>
           </Pressable>
         </View>
       </View>

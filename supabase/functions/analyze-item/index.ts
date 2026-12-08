@@ -58,7 +58,7 @@ serve(async (req) => {
       }
     });
 
-    console.log("Found: Calling Gemini 3.8 Flash for image analysis...");
+    console.log("Found: Calling Gemini 3.5 Flash Lite for image analysis...");
     const result = await model.generateContent([
       { inlineData: { mimeType, data: imageBase64 } },
       { text: "Identify the lost item from this photo. Provide a description focused entirely on the item itself, ignoring background or irrelevant elements." }
