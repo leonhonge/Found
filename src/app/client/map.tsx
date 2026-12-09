@@ -38,7 +38,6 @@ export default function MapScreen() {
     return saved ? { latitude: saved.latitude, longitude: saved.longitude } : null;
   });
   const [saving, setSaving] = useState(false);
-
   function onMapPress(e: MapPressEvent) {
     if (Keyboard.isVisible()) {
       Keyboard.dismiss();
