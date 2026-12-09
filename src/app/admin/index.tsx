@@ -38,11 +38,11 @@ export default function Index() {
             style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
             <View style={{ gap: 4 }}>
-              <Text style={styles.cardTitle}>Inventory</Text>
+              <Text style={styles.cardTitle}>Inventory Catalog</Text>
               <Text style={styles.cardSubtitle}>Review and manage all submitted items and tickets.</Text>
             </View>
             <View style={styles.secondaryButton}>
-              <Text style={styles.secondaryButtonText}>View All Tickets</Text>
+              <Text style={styles.secondaryButtonText}>View Catalog</Text>
             </View>
           </Pressable>
         </View>
