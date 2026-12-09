@@ -1,9 +1,82 @@
 import type { ItemCategory } from "@/lib/constants/item-categories";
+import { USER_LIMITS } from "@/lib/constants/limits";
 import { supabase } from "@/lib/supabase/client";
 import type { CatalogItem, CatalogQuery } from "@/lib/types/database";
 
 const CATALOG_BUCKET = "catalog-images";
-const TEST_USER_ID = "00000000-0000-0000-0000-000000000000"; // Placeholder for testing
+
+/**
+ * Gets the current user ID from the Supabase session.
+ */
+async function getCurrentUserId(): Promise<string> {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || !session) {
+    throw new Error("No active session found. Please sign in.");
+  }
+  return session.user.id;
+}
+
+/**
+ * Checks and manages weekly limits stored on the user's profile.
+ */
+async function checkWeeklyLimits(type: "requests" | "claims"): Promise<void> {
+  const userId = await getCurrentUserId();
+  
+  const { data: userData, error: userError } = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", userId)
+    .single();
+
+  if (userError || !userData) {
+    throw new Error("User profile not found. Please sign in again.");
+  }
+
+  // Admins are exempt
+  if (userData.is_admin) return;
+
+  const now = new Date();
+  const lastReset = new Date(userData.last_limit_reset_at);
+  const msInWeek = 7 * 24 * 60 * 60 * 1000;
+  
+  let currentRequests = userData.weekly_requests_count;
+  let currentClaims = userData.weekly_claims_count;
+
+  // Reset counters if a week has passed
+  if (now.getTime() - lastReset.getTime() > msInWeek) {
+    currentRequests = 0;
+    currentClaims = 0;
+    
+    await supabase
+      .from("users")
+      .update({
+        weekly_requests_count: 0,
+        weekly_claims_count: 0,
+        last_limit_reset_at: now.toISOString()
+      })
+      .eq("id", userId);
+  }
+
+  if (type === "requests") {
+    if (currentRequests >= USER_LIMITS.MAX_REQUESTS_PER_WEEK) {
+      throw new Error(`Weekly request limit reached (${USER_LIMITS.MAX_REQUESTS_PER_WEEK}).`);
+    }
+    // Increment local counter for the upcoming update
+    await supabase
+      .from("users")
+      .update({ weekly_requests_count: currentRequests + 1 })
+      .eq("id", userId);
+  } else {
+    if (currentClaims >= USER_LIMITS.MAX_CLAIMS_PER_WEEK) {
+      throw new Error(`Weekly claim limit reached (${USER_LIMITS.MAX_CLAIMS_PER_WEEK}).`);
+    }
+    // Increment local counter for the upcoming update
+    await supabase
+      .from("users")
+      .update({ weekly_claims_count: currentClaims + 1 })
+      .eq("id", userId);
+  }
+}
 
 /**
  * Resolves the full public URL for an item's image path.
@@ -195,10 +268,13 @@ export async function createCatalogQuery(query: {
   date_lost: string;
   location_lost: string;
 }): Promise<CatalogQuery> {
+  await checkWeeklyLimits("requests");
+  const userId = await getCurrentUserId();
+
   const { data, error } = await supabase
     .from("catalog_queries")
     .insert([{
-      user_id: TEST_USER_ID,
+      user_id: userId,
       description: query.description,
       category: query.category,
       date_lost: query.date_lost,
@@ -219,10 +295,11 @@ export async function createCatalogQuery(query: {
  * Fetches the past queries for the current student.
  */
 export async function fetchCatalogQueries(): Promise<CatalogQuery[]> {
+  const userId = await getCurrentUserId();
   const { data, error } = await supabase
     .from("catalog_queries")
     .select("*")
-    .eq("user_id", TEST_USER_ID)
+    .eq("user_id", userId)
     .order("submitted_at", { ascending: false });
 
   if (error) {
@@ -231,6 +308,32 @@ export async function fetchCatalogQueries(): Promise<CatalogQuery[]> {
   }
 
   return data as CatalogQuery[];
+}
+
+/**
+ * Claims an item from the catalog for a student.
+ */
+export async function claimCatalogItem(itemId: number): Promise<void> {
+  await checkWeeklyLimits("claims");
+  const userId = await getCurrentUserId();
+
+  // We only need to insert the claim ticket.
+  // The database trigger (on_item_claimed) will automatically:
+  // 1. Verify the item is still 'unclaimed'
+  // 2. Update the catalog_items status to 'claimed'
+  // 3. Roll back everything if the item was already claimed
+  const { error: claimError } = await supabase
+    .from("claimed_items")
+    .insert([{
+      user_id: userId,
+      item_id: itemId,
+      claimed_at: new Date().toISOString()
+    }]);
+
+  if (claimError) {
+    console.error("Found: Error creating claim record:", claimError.message);
+    throw new Error(claimError.message || "This item is no longer available.");
+  }
 }
 
 /**

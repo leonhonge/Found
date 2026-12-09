@@ -218,8 +218,8 @@ export default function LostItemForm() {
       } as any);
       
       clearMarker();
-    } catch (error) {
-      Alert.alert("Error", "Failed to submit report to database. Please try again.");
+    } catch (error: any) {
+      Alert.alert("Error", error.message || "Failed to submit report to database. Please try again.");
       console.error("Found: Error submitting report:", error);
     }
   }
