@@ -34,6 +34,16 @@ export type Profile = {
   created_at: string;
 };
 
+export type CatalogQuery = {
+  id: string;
+  user_id: string;
+  description: string;
+  category: string;
+  date_lost: string;
+  location_lost: string;
+  submitted_at: string;
+};
+
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
   return result.data as T;
