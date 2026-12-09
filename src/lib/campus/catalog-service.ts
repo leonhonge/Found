@@ -47,7 +47,7 @@ export async function findMatchingItems(params: {
       )
     `)
     .in("building_id", buildingIds)
-    .eq("status", "available")
+    .eq("status", "unclaimed")
     .gte("found_at", lostFrom) // Only items found AFTER the user lost theirs
     .lte("found_at", new Date().toISOString()) // Safety: items found up to now
     .order("found_at", { ascending: false })
