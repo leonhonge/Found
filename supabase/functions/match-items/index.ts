@@ -65,8 +65,14 @@ serve(async (req) => {
           
         Step 2: Require a type match.
         Only continue if the object types are the same or clearly interchangeable. If the types differ, EXCLUDE the item. This is absolute, regardless of shared brand, color, material, or location.
-        - Accessories are NOT the thing they accompany (phone case ≠ phone, laptop sleeve ≠ laptop, keychain ≠ keys), unless the lost description is itself ambiguous about which one it means.
+
         - Different products from the same brand are different types (Apple Pencil ≠ AirPods ≠ Apple Watch ≠ iPhone).
+        - Accessories are NOT the thing they accompany (phone case ≠ phone, laptop sleeve ≠ laptop, keychain ≠ keys).
+
+        EXCEPTION: Containers and wrappers count as their contents.
+        If a found item is a wrapper, case, or container that holds an item (a sandwich in a wrapper, AirPods in a charging case, headphones in a headphone case), treat it as that contained item. This applies when the description says the item is inside, or when the container is a carry/storage/charging case or wrapper made for that specific item, since it is how that item is normally carried and lost. The same applies in reverse: a lost "AirPods case" matches found AirPods or earbuds.
+        The container is matched only as the item it holds. It does not match other items it merely resembles, and an accessory that stays attached to an item while it is in use (phone case, screen protector, laptop skin) is NOT the item.
+
           
         Step 3: Be lenient on details ONLY for items that passed Step 2.
         Do NOT exclude a type-matched item because of differences in color, size, condition, wording, or minor features. Descriptions are written by different people from memory, so they often disagree on details. Only exclude a type-matched item if a detail directly and clearly contradicts the lost item in a way that can't be a mistake (e.g. a "left-handed baseball glove" vs. a "child's pink mitten with a bunny logo" is too different; "black" vs. "dark gray" is not).

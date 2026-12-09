@@ -1,8 +1,9 @@
 import type { ItemCategory } from "@/lib/constants/item-categories";
 import { supabase } from "@/lib/supabase/client";
-import type { CatalogItem } from "@/lib/types/database";
+import type { CatalogItem, CatalogQuery } from "@/lib/types/database";
 
 const CATALOG_BUCKET = "catalog-images";
+const TEST_USER_ID = "00000000-0000-0000-0000-000000000000"; // Placeholder for testing
 
 /**
  * Resolves the full public URL for an item's image path.
@@ -161,4 +162,51 @@ export async function createCatalogItem(item: Omit<CatalogItem, "id" | "created_
   }
 
   return data as CatalogItem;
+}
+
+/**
+ * Stores a student's lost item query in the database.
+ */
+export async function createCatalogQuery(query: {
+  description: string;
+  category: string;
+  date_lost: string;
+  location_lost: string;
+}): Promise<CatalogQuery> {
+  const { data, error } = await supabase
+    .from("catalog_queries")
+    .insert([{
+      user_id: TEST_USER_ID,
+      description: query.description,
+      category: query.category,
+      date_lost: query.date_lost,
+      location_lost: query.location_lost
+    }])
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Found: Error creating catalog query:", error.message);
+    throw error;
+  }
+
+  return data as CatalogQuery;
+}
+
+/**
+ * Fetches the past queries for the current student.
+ */
+export async function fetchCatalogQueries(): Promise<CatalogQuery[]> {
+  const { data, error } = await supabase
+    .from("catalog_queries")
+    .select("*")
+    .eq("user_id", TEST_USER_ID)
+    .order("submitted_at", { ascending: false });
+
+  if (error) {
+    console.error("Found: Error fetching catalog queries:", error.message);
+    throw error;
+  }
+
+  return data as CatalogQuery[];
 }

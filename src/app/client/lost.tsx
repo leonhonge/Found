@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
 
+import { createCatalogQuery } from "@/lib/campus/catalog-service";
 import {
   ITEM_CATEGORIES,
   type ItemCategory
@@ -171,7 +172,7 @@ export default function LostItemForm() {
     setCalendarOpen(false);
   }
 
-  function submitReport() {
+  async function submitReport() {
     const trimmedDescription = description.trim();
     const trimmedLocation = location.trim();
 
@@ -193,21 +194,34 @@ export default function LostItemForm() {
       buildingIds: nearbyBuildings.map((b) => b.id),
     };
 
-    addClientTicket(report);
-    
-    // Pass the matching criteria to the results page
-    router.push({
-      pathname: "/client/itemresults",
-      params: {
-        buildingIds: JSON.stringify(report.buildingIds),
-        lostFrom: report.lostFrom,
-        lostUntil: report.lostUntil,
-        ticketDescription: report.description,
-        category: report.category,
-      }
-    } as any);
-    
-    clearMarker();
+    try {
+      // Save to Supabase
+      await createCatalogQuery({
+        description: report.description,
+        category: report.category as string,
+        date_lost: report.lostFrom.split('T')[0], // Extract YYYY-MM-DD
+        location_lost: report.location
+      });
+
+      addClientTicket(report);
+      
+      // Pass the matching criteria to the results page
+      router.push({
+        pathname: "/client/itemresults",
+        params: {
+          buildingIds: JSON.stringify(report.buildingIds),
+          lostFrom: report.lostFrom,
+          lostUntil: report.lostUntil,
+          ticketDescription: report.description,
+          category: report.category,
+        }
+      } as any);
+      
+      clearMarker();
+    } catch (error) {
+      Alert.alert("Error", "Failed to submit report to database. Please try again.");
+      console.error("Found: Error submitting report:", error);
+    }
   }
 
   function resetForm() {
