@@ -107,7 +107,7 @@ export async function fetchCatalogByBuilding(buildingId: number): Promise<Catalo
       )
     `)
     .eq("building_id", buildingId)
-    .eq("status", "available")
+    .eq("status", "unclaimed")
     .order("found_at", { ascending: false });
 
   if (error) {
