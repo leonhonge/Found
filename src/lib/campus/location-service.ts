@@ -99,51 +99,12 @@ export async function getLabelForCoordinates(
   return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 }
 
-type BuildingWithCoords = Building & Coordinates;
-
-let buildingCoordsPromise: Promise<BuildingWithCoords[]> | null = null;
-
-// Geocodes each building address once per app session. Sequential, because
-// iOS throttles bursts of geocoding requests.
-async function geocodeBuildings(): Promise<BuildingWithCoords[]> {
-  const buildings = await loadBuildings();
-  
-  const results: BuildingWithCoords[] = [];
-  for (const building of buildings) {
-    try {
-      const [hit] = await Location.geocodeAsync(
-        `${building.address}, Ann Arbor, MI`,
-      );
-      if (hit) {
-        results.push({
-          ...building,
-          latitude: hit.latitude,
-          longitude: hit.longitude,
-        });
-      }
-    } catch {
-      // skip buildings that fail to geocode
-    }
-  }
-  return results;
-}
-
-function loadBuildingCoords(): Promise<BuildingWithCoords[]> {
-  if (!buildingCoordsPromise) {
-    buildingCoordsPromise = geocodeBuildings().then((list) => {
-      if (list.length === 0) buildingCoordsPromise = null; // allow a retry
-      return list;
-    });
-  }
-  return buildingCoordsPromise;
-}
-
 /** UMich front-desk buildings within the radius of the pin, nearest first. */
 export async function findBuildingsWithinRadius(
   center: Coordinates,
   radiusMeters: number = SEARCH_RADIUS_METERS,
 ): Promise<NearbyBuilding[]> {
-  const buildings = await loadBuildingCoords();
+  const buildings = await loadBuildings();
   return buildings
     .map((b) => ({ ...b, distanceMeters: distanceMeters(center, b) }))
     .filter((b) => b.distanceMeters <= radiusMeters)
