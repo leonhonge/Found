@@ -84,10 +84,17 @@ export function distanceMeters(a: Coordinates, b: Coordinates): number {
 }
 
 /** Turns the pin's coordinates into a building name or address. */
+const LABEL_MATCH_METERS = 75; // tune: big buildings like West Quad need more
+
 export async function getLabelForCoordinates(
   latitude: number,
   longitude: number,
 ): Promise<string> {
+  const nearest = (
+    await findBuildingsWithinRadius({ latitude, longitude }, LABEL_MATCH_METERS)
+  )[0];
+  if (nearest) return nearest.name;
+
   try {
     const places = await Location.reverseGeocodeAsync({ latitude, longitude });
     if (places[0]) {
