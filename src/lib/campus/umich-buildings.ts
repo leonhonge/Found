@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase/client";
 import { matchBuilding as genericMatchBuilding, type PlaceInput } from "./match-building";
 
 export type { PlaceInput };
-export type Building = { id: number; name: string; address: string };
+export type Building = { id: number; name: string; address: string, aliases: string[], latitude: number, longitude: number };
 
 let cache: Building[] | null = null;
 let loadingPromise: Promise<Building[]> | null = null;
@@ -15,7 +15,7 @@ export async function loadBuildings(): Promise<Building[]> {
     console.log("Found: Fetching buildings from Supabase table: 'front_desk_buildings'...");
     const { data, error } = await supabase
       .from("front_desk_buildings")
-      .select("id, name, address");
+      .select("id, name, address, aliases, latitude, longitude");
 
     if (error) {
       console.error("Found: Error fetching from 'front_desk_buildings':", JSON.stringify(error, null, 2));
