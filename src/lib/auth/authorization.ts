@@ -25,32 +25,54 @@ export async function getPortalAccess(role: PortalRole): Promise<AccessResult> {
 
   const username = email.slice(0, email.lastIndexOf("@")).toLowerCase();
 
-  // 1. Attempt to synchronize the profile.
-  // We use upsert to ensure the profile exists. If it fails (e.g. RLS INSERT policy),
-  // we proceed to the SELECT phase to see if the profile already exists.
-  await supabase
-    .from("users")
-    .upsert({ id: session.user.id, username }, { onConflict: "id" });
-
-  // 2. Fetch the profile to verify permissions.
+  // 1. Fetch the profile to verify permissions and check if synchronization is needed.
   const { data: profile, error: profileError } = await supabase
     .from("users")
-    .select("id, is_admin")
+    .select("id, username, is_admin")
     .eq("id", session.user.id)
     .maybeSingle();
 
-  if (profileError) throw profileError;
-
-  // 3. Handle authorization based on profile existence and role.
-  if (!profile) {
-    // If no profile exists and we're trying to be an admin, deny access.
-    if (role === "admin") return "admin";
-    // For students, if the email is valid, we allow access even if the profile row is missing.
-    return "allowed";
+  if (profileError) {
+    console.error("Found: Error fetching user profile:", profileError.message);
+    throw profileError;
   }
 
+  // 2. Synchronize the profile if it doesn't exist or if the username has changed.
+  if (!profile) {
+    // Attempt to create the profile with default limits.
+    const { error: insertError } = await supabase
+      .from("users")
+      .insert({ 
+        id: session.user.id, 
+        username, 
+        is_admin: false,
+        max_requests_per_week: 5,
+        max_claims_per_week: 2
+      });
+    
+    if (insertError) {
+      console.error("Found: Failed to create user profile in database:", insertError.message);
+      // We don't throw here for students to allow portal entry, but for admins we must deny.
+      if (role === "admin") return "admin";
+      return "allowed";
+    }
+  } else if (profile.username !== username) {
+    // Update the username if it has changed since the last login.
+    const { error: updateError } = await supabase
+      .from("users")
+      .update({ username })
+      .eq("id", session.user.id);
+    
+    if (updateError) {
+      console.error("Found: Failed to update username in database:", updateError.message);
+    }
+  }
+
+  // 3. Handle authorization based on profile existence and role.
+  const finalProfile = profile || { id: session.user.id, is_admin: false };
+
   // If trying to access admin portal but not an admin, deny access.
-  if (role === "admin" && !profile.is_admin) return "admin";
+  if (role === "admin" && !finalProfile.is_admin) return "admin";
 
   return "allowed";
 }

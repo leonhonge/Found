@@ -4,8 +4,10 @@ import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   FlatList,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -13,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { findMatchingItems, getCatalogImageUrl } from "@/lib/campus/catalog-service";
+import { claimCatalogItem, findMatchingItems, getCatalogImageUrl } from "@/lib/campus/catalog-service";
 import type { ItemCategory } from "@/lib/constants/item-categories";
 import type { CatalogItem } from "@/lib/types/database";
 import { BLUE, MAIZE, MAIZE_SOFT } from "@/styles/theme";
@@ -52,6 +54,34 @@ const current = result?.key === requestKey ? result : null;
 const loading = Boolean(buildingIds && lostFrom && lostUntil) && !current;
 const items = current?.items ?? [];
 const error = current?.error ?? null;
+
+const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null);
+const [isSubmittingClaim, setIsSubmittingClaim] = useState(false);
+
+const handleClaimSubmit = async () => {
+  if (!selectedItem) return;
+  setIsSubmittingClaim(true);
+  try {
+    await claimCatalogItem(selectedItem.id);
+    setResult((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        items: prev.items.filter((i) => i.id !== selectedItem.id),
+      };
+    });
+    setSelectedItem(null);
+    Alert.alert(
+      "Success",
+      "Your claim ticket has been submitted. The item will be held for 24 hours.",
+      [{ text: "OK", onPress: () => router.replace("/client" as Href) }]
+    );
+  } catch (err: any) {
+    Alert.alert("Error", err.message || "Failed to submit claim. Please try again.");
+  } finally {
+    setIsSubmittingClaim(false);
+  }
+};
 
 useEffect(() => {
   if (!buildingIds || !lostFrom || !lostUntil) return;
@@ -94,29 +124,37 @@ useEffect(() => {
     const imageUrl = getCatalogImageUrl(item.image_path);
     
     return (
-      <Pressable 
-        style={styles.itemCard}
-        onPress={() => {
-            // Future: Navigate to detail view
-        }}
-      >
-        {imageUrl ? (
-          <Image 
-            source={{ uri: imageUrl }} 
-            style={styles.itemImage}
-            contentFit="cover"
-            transition={200}
-          />
-        ) : (
-          <View style={[styles.itemImage, styles.placeholderImage]}>
-             <SymbolView 
-                name={{ ios: "photo", android: "image", web: "image" }} 
-                tintColor={BLUE} 
-                size={32} 
+      <View style={styles.itemCard}>
+        <Pressable 
+          style={styles.imageContainer}
+          onPress={() => {
+              // Future: Navigate to detail view
+          }}
+        >
+          {imageUrl ? (
+            <Image 
+              source={{ uri: imageUrl }} 
+              style={styles.itemImage}
+              contentFit="cover"
+              transition={200}
             />
-          </View>
-        )}
-      </Pressable>
+          ) : (
+            <View style={[styles.itemImage, styles.placeholderImage]}>
+               <SymbolView 
+                  name={{ ios: "photo", android: "image", web: "image" }} 
+                  tintColor={BLUE} 
+                  size={32} 
+              />
+            </View>
+          )}
+        </Pressable>
+        <Pressable 
+          style={styles.claimBadge}
+          onPress={() => setSelectedItem(item)}
+        >
+          <Text style={styles.claimBadgeText}>Claim</Text>
+        </Pressable>
+      </View>
     );
   };
 
@@ -195,6 +233,52 @@ useEffect(() => {
           />
         </Pressable>
       </View>
+
+      <Modal
+        visible={!!selectedItem}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedItem(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.claimModalCard}>
+            {selectedItem && (
+              <>
+                <Image 
+                  source={{ uri: getCatalogImageUrl(selectedItem.image_path) || "" }} 
+                  style={styles.modalItemImage}
+                  contentFit="cover"
+                />
+                <Text style={styles.modalTitle}>Claim this item?</Text>
+                <Text style={styles.modalDescription}>
+                  Submit a ticket to claim these {selectedItem.description} from <Text style={{ fontWeight: "800" }}>{selectedItem.front_desk_buildings?.name || "The Duderstadt Center"}</Text>. It will be removed from the catalog for 24 hours, but you'll still need to pick it up.
+                </Text>
+                
+                <View style={styles.modalActions}>
+                  <Pressable 
+                    style={[styles.modalButton, styles.cancelButton]}
+                    onPress={() => setSelectedItem(null)}
+                    disabled={isSubmittingClaim}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable 
+                    style={[styles.modalButton, styles.submitButton]}
+                    onPress={handleClaimSubmit}
+                    disabled={isSubmittingClaim}
+                  >
+                    {isSubmittingClaim ? (
+                      <ActivityIndicator color={BLUE} />
+                    ) : (
+                      <Text style={styles.submitButtonText}>Submit ticket</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -246,6 +330,92 @@ const styles = StyleSheet.create({
     backgroundColor: MAIZE_SOFT,
     alignItems: "center",
     justifyContent: "center",
+  },
+  imageContainer: {
+    width: "100%",
+    height: "100%",
+  },
+  claimBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: MAIZE,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 15,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  claimBadgeText: {
+    color: BLUE,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  claimModalCard: {
+    backgroundColor: "#FFF",
+    borderRadius: 24,
+    padding: 24,
+    width: "100%",
+    maxWidth: 340,
+    alignItems: "center",
+  },
+  modalItemImage: {
+    width: 120,
+    height: 120,
+    borderRadius: 16,
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: BLUE,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  modalDescription: {
+    fontSize: 14,
+    color: "#4B5563",
+    lineHeight: 20,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 12,
+    width: "100%",
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelButton: {
+    backgroundColor: "#F3F4F6",
+  },
+  submitButton: {
+    backgroundColor: MAIZE,
+  },
+  cancelButtonText: {
+    color: BLUE,
+    fontWeight: "700",
+    fontSize: 16,
+  },
+  submitButtonText: {
+    color: BLUE,
+    fontWeight: "700",
+    fontSize: 16,
   },
   centerContainer: {
     flex: 1,
