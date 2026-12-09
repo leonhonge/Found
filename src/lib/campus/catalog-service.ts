@@ -48,7 +48,7 @@ export async function findMatchingItems(params: {
       )
     `)
     .in("building_id", buildingIds)
-    .eq("is_claimed", false)
+    .eq("status", "unclaimed")
     .gte("found_at", lostFrom) // Only items found AFTER the user lost theirs
     .lte("found_at", new Date().toISOString()) // Safety: items found up to now
     .order("found_at", { ascending: false })
@@ -108,7 +108,7 @@ export async function fetchCatalogByBuilding(buildingId: number): Promise<Catalo
       )
     `)
     .eq("building_id", buildingId)
-    .eq("is_claimed", false)
+    .eq("status", "unclaimed")
     .order("found_at", { ascending: false });
 
   if (error) {
@@ -243,9 +243,9 @@ export async function fetchCatalogPaged(params: {
   buildingId?: number;
   dateFrom?: string;
   dateTo?: string;
-  isClaimed?: boolean | null;
+  status?: 'unclaimed' | 'claimed' | 'archived' | null;
 }): Promise<CatalogItem[]> {
-  const { page, limit, category, buildingId, dateFrom, dateTo, isClaimed } = params;
+  const { page, limit, category, buildingId, dateFrom, dateTo, status } = params;
   const from = page * limit;
   const to = from + limit - 1;
 
@@ -272,8 +272,8 @@ export async function fetchCatalogPaged(params: {
   if (dateTo) {
     query = query.lte("found_at", dateTo);
   }
-  if (isClaimed !== undefined && isClaimed !== null) {
-    query = query.eq("is_claimed", isClaimed);
+  if (status !== undefined && status !== null) {
+    query = query.eq("status", status);
   }
 
   const { data, error } = await query;

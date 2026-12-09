@@ -10,7 +10,7 @@ export type CatalogItem = {
   found_at: string;            // ISO string from timestamptz
   building_id: number;
   location_detail: string | null;
-  is_claimed: boolean;
+  status: 'unclaimed' | 'claimed' | 'archived';
   created_at: string;
   front_desk_buildings: { name: string } | null;  // present when you join
 };

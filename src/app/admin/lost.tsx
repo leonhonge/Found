@@ -6,37 +6,37 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CameraCapture } from "@/components/camera-capture";
 import {
-    createCatalogItem,
-    uploadCatalogImage,
+  createCatalogItem,
+  uploadCatalogImage,
 } from "@/lib/campus/catalog-service";
 import { getCurrentLocationLabel } from "@/lib/campus/location-service";
 import {
-    loadBuildings,
-    type Building
+  loadBuildings,
+  type Building
 } from "@/lib/campus/umich-buildings";
 import {
-    ITEM_CATEGORIES,
-    isItemCategory,
-    type ItemCategory,
+  ITEM_CATEGORIES,
+  isItemCategory,
+  type ItemCategory,
 } from "@/lib/constants/item-categories";
 import { requestImageDescription } from "@/lib/services/ai/image-client";
 import { addAdminTicket } from "@/lib/state/tickets-store";
 import { lostStyles } from "@/styles/admin-lost-styles";
 import { MAIZE } from "@/styles/theme";
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Pressable,
-    ScrollView,
-    Text,
-    TextInput,
-    View
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View
 } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 const CATEGORIES = ITEM_CATEGORIES;
@@ -214,7 +214,7 @@ export default function LostItemForm() {
         found_at: lostAt.toISOString(),
         building_id: selectedBuilding ? selectedBuilding.id : 1, // Fallback to building ID 1 if no match
         location_detail: location,
-        is_claimed: false,
+        status: "unclaimed" as const,
         image_path,
       };
 
@@ -323,6 +323,24 @@ export default function LostItemForm() {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        <View style={[styles.headerSpace, { paddingTop: insets.top + 10 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.back()}
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <SymbolView
+              name={{ ios: "chevron.left", android: "arrow_back", web: "arrow_back" }}
+              tintColor="#FFFFFF"
+              size={24}
+            />
+          </Pressable>
+          <Text style={styles.headerTitle}>Report Lost Item</Text>
+        </View>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -521,7 +539,7 @@ export default function LostItemForm() {
           accessibilityRole="button"
           accessibilityLabel="Home"
           style={styles.homeButton}
-          onPress={() => router.push("/")}
+          onPress={() => router.replace("/admin" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}

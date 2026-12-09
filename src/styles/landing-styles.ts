@@ -59,4 +59,27 @@ export const landingStyles = StyleSheet.create({
     color: "#C5D4E8",
     lineHeight: 20,
   },
+  signOutContainer: {
+    position: "absolute",
+    top: 110,
+    right: 16,
+    zIndex: 1,
+    alignItems: "flex-end",
+  },
+  signOutButton: {
+    alignItems: "center",
+    backgroundColor: "#C62828",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  signOutText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  signOutError: {
+    color: "#FFD4D4",
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 8,
+    maxWidth: 220,
+    textAlign: "right",
+  },
 });
