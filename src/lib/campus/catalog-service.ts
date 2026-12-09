@@ -48,7 +48,7 @@ export async function findMatchingItems(params: {
       )
     `)
     .in("building_id", buildingIds)
-    .eq("status", "available")
+    .eq("is_claimed", false)
     .gte("found_at", lostFrom) // Only items found AFTER the user lost theirs
     .lte("found_at", new Date().toISOString()) // Safety: items found up to now
     .order("found_at", { ascending: false })
@@ -108,7 +108,7 @@ export async function fetchCatalogByBuilding(buildingId: number): Promise<Catalo
       )
     `)
     .eq("building_id", buildingId)
-    .eq("status", "available")
+    .eq("is_claimed", false)
     .order("found_at", { ascending: false });
 
   if (error) {
@@ -165,6 +165,28 @@ export async function createCatalogItem(item: Omit<CatalogItem, "id" | "created_
 }
 
 /**
+ * Updates an existing catalog item.
+ */
+export async function updateCatalogItem(id: number, updates: Partial<CatalogItem>): Promise<CatalogItem> {
+  const { data, error } = await supabase
+    .from("catalog_items")
+    .update(updates)
+    .eq("id", id)
+    .select();
+
+  if (error) {
+    console.error("Found: Error updating catalog item:", error.message);
+    throw error;
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error("Item not found or update failed");
+  }
+
+  return data[0] as CatalogItem;
+}
+
+/**
  * Stores a student's lost item query in the database.
  */
 export async function createCatalogQuery(query: {
@@ -209,4 +231,57 @@ export async function fetchCatalogQueries(): Promise<CatalogQuery[]> {
   }
 
   return data as CatalogQuery[];
+}
+
+/**
+ * Paged fetch for the full catalog with filtering.
+ */
+export async function fetchCatalogPaged(params: {
+  page: number;
+  limit: number;
+  category?: string;
+  buildingId?: number;
+  dateFrom?: string;
+  dateTo?: string;
+  isClaimed?: boolean | null;
+}): Promise<CatalogItem[]> {
+  const { page, limit, category, buildingId, dateFrom, dateTo, isClaimed } = params;
+  const from = page * limit;
+  const to = from + limit - 1;
+
+  let query = supabase
+    .from("catalog_items")
+    .select(`
+      *,
+      front_desk_buildings (
+        name
+      )
+    `)
+    .order("found_at", { ascending: false })
+    .range(from, to);
+
+  if (category && category !== "All") {
+    query = query.eq("category", category);
+  }
+  if (buildingId) {
+    query = query.eq("building_id", buildingId);
+  }
+  if (dateFrom) {
+    query = query.gte("found_at", dateFrom);
+  }
+  if (dateTo) {
+    query = query.lte("found_at", dateTo);
+  }
+  if (isClaimed !== undefined && isClaimed !== null) {
+    query = query.eq("is_claimed", isClaimed);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error("Found: Error fetching paged catalog:", error.message);
+    throw error;
+  }
+
+  return data as CatalogItem[];
 }

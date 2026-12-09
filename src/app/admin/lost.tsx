@@ -214,7 +214,7 @@ export default function LostItemForm() {
         found_at: lostAt.toISOString(),
         building_id: selectedBuilding ? selectedBuilding.id : 1, // Fallback to building ID 1 if no match
         location_detail: location,
-        status: "available",
+        is_claimed: false,
         image_path,
       };
 
