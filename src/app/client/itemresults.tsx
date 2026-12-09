@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -26,51 +26,69 @@ const ITEM_WIDTH = (width - (GAP * (COLUMN_COUNT + 1))) / COLUMN_COUNT;
 export default function ItemResultsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams();
+  const { buildingIds, lostFrom, lostUntil, ticketDescription, category } =
+  useLocalSearchParams<{
+    buildingIds?: string;
+    lostFrom?: string;
+    lostUntil?: string;
+    ticketDescription?: string;
+    category?: ItemCategory;
+  }>();
 
-  const [items, setItems] = useState<CatalogItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const [attempt, setAttempt] = useState(0);
+const [result, setResult] = useState<{
+  key: string;
+  items: CatalogItem[];
+  error: string | null;
+} | null>(null);
+const [loadingMore, setLoadingMore] = useState(false);
 
-  const loadMatches = useCallback(async () => {
+// Identifies the current search. Changes when params change or on retry.
+const requestKey = JSON.stringify([
+  buildingIds, lostFrom, lostUntil, ticketDescription, category, attempt,
+]);
+
+const current = result?.key === requestKey ? result : null;
+const loading = Boolean(buildingIds && lostFrom && lostUntil) && !current;
+const items = current?.items ?? [];
+const error = current?.error ?? null;
+
+useEffect(() => {
+  if (!buildingIds || !lostFrom || !lostUntil) return;
+
+  let cancelled = false;
+
+  const search = async () => {
     try {
-      setLoading(true);
-      setError(null);
-
-      // Robust param parsing
-      if (!params.buildingIds || !params.lostFrom || !params.lostUntil) {
-        setLoading(false);
-        return;
-      }
-
-      const buildingIds = JSON.parse(params.buildingIds as string) as number[];
-      const lostFrom = params.lostFrom as string;
-      const lostUntil = params.lostUntil as string;
-      const ticketDescription = (params.ticketDescription as string) || "";
-      const category = params.category as ItemCategory;
-
       const matches = await findMatchingItems({
-        buildingIds,
+        buildingIds: JSON.parse(buildingIds) as number[],
         lostFrom,
         lostUntil,
-        ticketDescription,
-        category,
-        limit: 20
+        ticketDescription: ticketDescription || "",
+        category: category as ItemCategory,
+        limit: 20,
       });
-
-      setItems(matches);
+      if (!cancelled) {
+        setResult({ key: requestKey, items: matches, error: null });
+      }
     } catch (err) {
       console.error("Found: Error loading matches:", err);
-      setError("Unable to complete search. Please check your connection.");
-    } finally {
-      setLoading(false);
+      if (!cancelled) {
+        setResult({
+          key: requestKey,
+          items: [],
+          error: "Unable to complete search. Please check your connection.",
+        });
+      }
     }
-  }, [params.buildingIds, params.lostFrom, params.lostUntil, params.ticketDescription, params.category]);
+  };
 
-  useEffect(() => {
-    loadMatches();
-  }, [loadMatches]);
+  search();
+
+  return () => {
+    cancelled = true;
+  };
+}, [requestKey, buildingIds, lostFrom, lostUntil, ticketDescription, category])
 
   const renderItem = ({ item }: { item: CatalogItem }) => {
     const imageUrl = getCatalogImageUrl(item.image_path);
@@ -125,7 +143,7 @@ export default function ItemResultsScreen() {
       ) : error ? (
         <View style={styles.centerContainer}>
           <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryButton} onPress={() => loadMatches()}>
+          <Pressable style={styles.retryButton} onPress={() => setAttempt((n) => n+1)}>
             <Text style={styles.retryText}>Retry</Text>
           </Pressable>
         </View>
@@ -138,11 +156,11 @@ export default function ItemResultsScreen() {
           />
           <Text style={styles.emptyTitle}>No matches found</Text>
           <Text style={styles.emptySubtitle}>
-            We couldn't find any items matching your description near those locations.
+            We could not find any items matching your description near those locations.
           </Text>
           <Pressable 
             style={styles.homeActionButton} 
-            onPress={() => router.push("/")}
+            onPress={() => router.replace("/client" as Href)}
           >
             <Text style={styles.homeActionText}>Back to Home</Text>
           </Pressable>
@@ -168,7 +186,7 @@ export default function ItemResultsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Home"
           style={styles.homeButton}
-          onPress={() => router.push("/")}
+          onPress={() => router.replace("/client" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}

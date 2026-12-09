@@ -323,6 +323,24 @@ export default function LostItemForm() {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        <View style={[styles.headerSpace, { paddingTop: insets.top + 10 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.back()}
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <SymbolView
+              name={{ ios: "chevron.left", android: "arrow_back", web: "arrow_back" }}
+              tintColor="#FFFFFF"
+              size={24}
+            />
+          </Pressable>
+          <Text style={styles.headerTitle}>Report Lost Item</Text>
+        </View>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -521,7 +539,7 @@ export default function LostItemForm() {
           accessibilityRole="button"
           accessibilityLabel="Home"
           style={styles.homeButton}
-          onPress={() => router.push("/")}
+          onPress={() => router.replace("/admin" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}
