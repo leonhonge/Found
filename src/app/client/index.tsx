@@ -1,3 +1,4 @@
+import { PortalSignOutButton } from "@/components/portal-sign-out-button";
 import { landingStyles } from "@/styles/landing-styles";
 import { type Href, Stack, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
@@ -9,6 +10,7 @@ export default function Index() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <Stack.Screen options={{ headerShown: false, title: "Found Student" }} />
+      <PortalSignOutButton />
       <View style={styles.container}>
         <View style={styles.hero}>
           <Text style={styles.kicker}>Student Services</Text>

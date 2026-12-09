@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -142,7 +142,7 @@ export default function ItemResultsScreen() {
           </Text>
           <Pressable 
             style={styles.homeActionButton} 
-            onPress={() => router.push("/")}
+            onPress={() => router.replace("/client" as Href)}
           >
             <Text style={styles.homeActionText}>Back to Home</Text>
           </Pressable>
@@ -168,7 +168,7 @@ export default function ItemResultsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Home"
           style={styles.homeButton}
-          onPress={() => router.push("/")}
+          onPress={() => router.replace("/client" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}
