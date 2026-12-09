@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Dimensions, FlatList, Modal, Pressable, ScrollView as RNScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -25,8 +25,9 @@ const TIME_FILTERS = [
 
 const STATUS_FILTERS = [
   { label: "All Status", value: null },
-  { label: "Available", value: false },
-  { label: "Claimed", value: true },
+  { label: "Unclaimed", value: "unclaimed" },
+  { label: "Claimed", value: "claimed" },
+  { label: "Archived", value: "archived" },
 ];
 
 export default function AdminCatalogScreen() {
@@ -60,7 +61,7 @@ export default function AdminCatalogScreen() {
   const [editCategory, setEditCategory] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editBuildingId, setEditBuildingId] = useState<number>(0);
-  const [editIsClaimed, setEditIsClaimed] = useState(false);
+  const [editStatus, setEditStatus] = useState<'unclaimed' | 'claimed' | 'archived'>('unclaimed');
   const [isUpdating, setIsUpdating] = useState(false);
   const [editBuildingModalVisible, setEditBuildingModalVisible] = useState(false);
 
@@ -98,7 +99,7 @@ export default function AdminCatalogScreen() {
         category: selectedCategory,
         buildingId: selectedBuilding?.id,
         dateFrom: getStartDate(selectedTime.value),
-        isClaimed: selectedStatus.value,
+        status: selectedStatus.value as any,
       });
 
       if (reset) {
@@ -130,7 +131,7 @@ export default function AdminCatalogScreen() {
     setEditCategory(item.category);
     setEditDescription(item.description);
     setEditBuildingId(item.building_id);
-    setEditIsClaimed(item.is_claimed);
+    setEditStatus(item.status);
     setIsPickingBuildingForEdit(false);
     setEditModalVisible(true);
   };
@@ -144,7 +145,7 @@ export default function AdminCatalogScreen() {
         category: editCategory,
         description: editDescription,
         building_id: editBuildingId,
-        is_claimed: editIsClaimed,
+        status: editStatus,
       });
 
       setItems(prev => prev.map(item => item.id === updated.id ? { ...item, ...updated } : item));
@@ -412,15 +413,16 @@ export default function AdminCatalogScreen() {
                   <Text style={styles.inputLabel}>Status</Text>
                   <View style={styles.statusRow}>
                     {[
-                      { label: "AVAILABLE", value: false },
-                      { label: "CLAIMED", value: true }
+                      { label: "UNCLAIMED", value: "unclaimed" },
+                      { label: "CLAIMED", value: "claimed" },
+                      { label: "ARCHIVED", value: "archived" }
                     ].map(s => (
                       <Pressable 
                         key={s.label} 
-                        style={[styles.statusChip, editIsClaimed === s.value && styles.statusChipSelected]}
-                        onPress={() => setEditIsClaimed(s.value)}
+                        style={[styles.statusChip, editStatus === s.value && styles.statusChipSelected]}
+                        onPress={() => setEditStatus(s.value as any)}
                       >
-                        <Text style={[styles.statusChipText, editIsClaimed === s.value && styles.statusChipTextSelected]}>
+                        <Text style={[styles.statusChipText, editStatus === s.value && styles.statusChipTextSelected]}>
                           {s.label}
                         </Text>
                       </Pressable>
@@ -481,7 +483,7 @@ export default function AdminCatalogScreen() {
           accessibilityRole="button"
           accessibilityLabel="Home"
           style={styles.homeButton}
-          onPress={() => router.push("/")}
+          onPress={() => router.replace("/admin" as Href)}
         >
           <SymbolView name="house.fill" tintColor={MAIZE} size={28} />
         </Pressable>

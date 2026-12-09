@@ -20,7 +20,7 @@ export default function Index() {
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/client" as Href)}
+            onPress={() => router.push({ pathname: "/sign-in", params: { role: "student" } } as Href)}
             style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
             <View style={{ gap: 4 }}>
@@ -34,7 +34,7 @@ export default function Index() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/admin" as Href)}
+            onPress={() => router.push({ pathname: "/sign-in", params: { role: "admin" } } as Href)}
             style={({ pressed }) => [styles.card, pressed && styles.buttonPressed, { borderColor: "rgba(255, 203, 5, 0.3)" }]}
           >
             <View style={{ gap: 4 }}>

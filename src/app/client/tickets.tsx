@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { type Href, Stack, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
@@ -78,7 +78,7 @@ export default function TicketsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Home"
           style={styles.homeButton}
-          onPress={() => router.push("/")}
+          onPress={() => router.replace("/client" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}
