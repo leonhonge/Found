@@ -16,9 +16,7 @@ export default function Unauthorized() {
       ? "Only users signed in with a @umich.edu Google account can access Michigan Found."
       : reason === "admin"
         ? "Your account does not have permission to access the staff admin portal."
-        : reason === "profile"
-          ? "Your University of Michigan account is not registered for this app. Contact an administrator for access."
-          : "You do not have permission to access this page.";
+        : "You do not have permission to access this page.";
   const homeRoute = reason === "admin" ? "/client" : "/";
 
   const signOut = async () => {
