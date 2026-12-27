@@ -1,20 +1,20 @@
 import { Image } from "expo-image";
 import { Stack, useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Dimensions, FlatList, Modal, Pressable, ScrollView as RNScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView as RNScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getBuildings, type Building } from "@/lib/campus/buildings";
 import { fetchCatalogPaged, getCatalogImageUrl, updateCatalogItem } from "@/lib/campus/catalog-service";
 import { ITEM_CATEGORIES } from "@/lib/constants/item-categories";
 import type { CatalogItem } from "@/lib/types/database";
-import { BLUE, BLUE_MID, MAIZE, MAIZE_SOFT } from "@/styles/theme";
-
-const { width } = Dimensions.get("window");
-const COLUMN_COUNT = 2;
-const GAP = 12;
-const ITEM_WIDTH = (width - (GAP * (COLUMN_COUNT + 1))) / COLUMN_COUNT;
+import {
+  ADMIN_CATALOG_COLUMN_COUNT,
+  adminCatalogStyles as styles,
+} from "@/styles/admin-catalog-styles";
+import { screenShellStyles } from "@/styles/screen-shell-styles";
+import { BLUE, BLUE_MID, MAIZE } from "@/styles/theme";
 
 const TIME_FILTERS = [
   { label: "All Time", value: null },
@@ -30,6 +30,33 @@ const STATUS_FILTERS = [
   { label: "Archived", value: "archived" },
 ];
 
+function getStartDate(days: number | null): string | undefined {
+  if (!days) return undefined;
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return date.toISOString();
+}
+
+function FilterButton({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={styles.filterButton} onPress={onPress}>
+      <Text style={styles.filterLabel}>{label}</Text>
+      <Text style={styles.filterValue} numberOfLines={1}>
+        {value}
+      </Text>
+      <SymbolView name="chevron.down" size={12} tintColor={MAIZE} />
+    </Pressable>
+  );
+}
+
 export default function AdminCatalogScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -37,9 +64,9 @@ export default function AdminCatalogScreen() {
   // State for items and pagination
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [loadedFilterKey, setLoadedFilterKey] = useState<string | null>(null);
 
   // State for filters
   const [buildings, setBuildings] = useState<Building[]>([]);
@@ -47,6 +74,14 @@ export default function AdminCatalogScreen() {
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [selectedTime, setSelectedTime] = useState(TIME_FILTERS[0]);
   const [selectedStatus, setSelectedStatus] = useState(STATUS_FILTERS[0]);
+  const filterKey = JSON.stringify([
+    selectedCategory,
+    selectedBuilding?.id ?? null,
+    selectedTime.value,
+    selectedStatus.value,
+  ]);
+  const filterKeyRef = useRef(filterKey);
+  const loading = loadedFilterKey !== filterKey;
 
   // UI state for modals
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
@@ -65,66 +100,97 @@ export default function AdminCatalogScreen() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [editBuildingModalVisible, setEditBuildingModalVisible] = useState(false);
 
-  const loadBuildings = async () => {
+  useEffect(() => {
+    filterKeyRef.current = filterKey;
+  }, [filterKey]);
+
+  useEffect(() => {
+    let active = true;
+    const loadBuildings = async () => {
+      try {
+        const data = await getBuildings();
+        if (active) setBuildings(data);
+      } catch (err) {
+        if (active) console.error("Found: Error loading buildings:", err);
+      }
+    };
+    void loadBuildings();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadInitialPage = async () => {
+      try {
+        const data = await fetchCatalogPaged({
+          page: 0,
+          limit: 20,
+          category: selectedCategory,
+          buildingId: selectedBuilding?.id,
+          dateFrom: getStartDate(selectedTime.value),
+          status: selectedStatus.value as any,
+        });
+        if (!active) return;
+
+        setItems(data);
+        setHasMore(data.length === 20);
+        setPage(1);
+      } catch (err) {
+        if (!active) return;
+        console.error("Found: Error loading catalog:", err);
+        setPage(0);
+        setHasMore(true);
+      } finally {
+        if (active) setLoadedFilterKey(filterKey);
+      }
+    };
+    void loadInitialPage();
+
+    return () => {
+      active = false;
+    };
+  }, [filterKey, selectedCategory, selectedBuilding, selectedTime, selectedStatus]);
+
+  const loadMoreItems = useCallback(async () => {
+    if (loading || !hasMore || loadingMore) return;
+
+    const requestFilterKey = filterKey;
+    setLoadingMore(true);
     try {
-      const data = await getBuildings();
-      setBuildings(data);
-    } catch (err) {
-      console.error("Found: Error loading buildings:", err);
-    }
-  };
-
-  const getStartDate = (days: number | null) => {
-    if (!days) return undefined;
-    const date = new Date();
-    date.setDate(date.getDate() - days);
-    return date.toISOString();
-  };
-
-  const loadItems = useCallback(async (reset = false) => {
-    if (reset) {
-      setLoading(true);
-      setPage(0);
-      setHasMore(true);
-    } else {
-      if (!hasMore || loadingMore) return;
-      setLoadingMore(true);
-    }
-
-    try {
-      const currentPage = reset ? 0 : page;
       const data = await fetchCatalogPaged({
-        page: currentPage,
+        page,
         limit: 20,
         category: selectedCategory,
         buildingId: selectedBuilding?.id,
         dateFrom: getStartDate(selectedTime.value),
         status: selectedStatus.value as any,
       });
+      if (requestFilterKey !== filterKeyRef.current) return;
 
-      if (reset) {
-        setItems(data);
-      } else {
-        setItems(prev => [...prev, ...data]);
-      }
-
+      setItems((previousItems) => [...previousItems, ...data]);
       setHasMore(data.length === 20);
-      setPage(prev => prev + 1);
+      setPage((currentPage) => currentPage + 1);
     } catch (err) {
-      console.error("Found: Error loading catalog:", err);
+      if (requestFilterKey === filterKeyRef.current) {
+        console.error("Found: Error loading catalog:", err);
+      }
     } finally {
-      setLoading(false);
       setLoadingMore(false);
     }
-  }, [page, hasMore, loadingMore, selectedCategory, selectedBuilding, selectedTime, selectedStatus]);
-
-  useEffect(() => {
-    loadBuildings();
-  }, []);
-
-  useEffect(() => {
-    loadItems(true);
-  }, [selectedCategory, selectedBuilding, selectedTime, selectedStatus]);
+  }, [
+    filterKey,
+    hasMore,
+    loading,
+    loadingMore,
+    page,
+    selectedCategory,
+    selectedBuilding,
+    selectedTime,
+    selectedStatus,
+  ]);
 
   const handleEditItem = (item: CatalogItem) => {
     setSelectedItem(item);
@@ -186,16 +252,8 @@ export default function AdminCatalogScreen() {
     );
   };
 
-  const FilterButton = ({ label, value, onPress }: { label: string, value: string, onPress: () => void }) => (
-    <Pressable style={styles.filterButton} onPress={onPress}>
-      <Text style={styles.filterLabel}>{label}</Text>
-      <Text style={styles.filterValue} numberOfLines={1}>{value}</Text>
-      <SymbolView name="chevron.down" size={12} tintColor={MAIZE} />
-    </Pressable>
-  );
-
   return (
-    <SafeAreaView style={styles.safeArea} edges={[]}>
+    <SafeAreaView style={screenShellStyles.safeArea} edges={[]}>
       <Stack.Screen options={{ headerShown: false, title: "Catalog" }} />
       
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
@@ -228,7 +286,7 @@ export default function AdminCatalogScreen() {
         />
       </View>
 
-      {loading && page === 0 ? (
+      {loading ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={MAIZE} />
         </View>
@@ -237,12 +295,12 @@ export default function AdminCatalogScreen() {
           data={items}
           renderItem={renderItem}
           keyExtractor={(item) => item.id.toString()}
-          numColumns={COLUMN_COUNT}
+          numColumns={ADMIN_CATALOG_COLUMN_COUNT}
           contentContainerStyle={styles.gridContent}
           columnWrapperStyle={styles.columnWrapper}
-          onEndReached={() => loadItems()}
+          onEndReached={() => void loadMoreItems()}
           onEndReachedThreshold={0.5}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={MAIZE} style={{ margin: 20 }} /> : <View />}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={MAIZE} style={styles.loadingMore} /> : <View />}
           ListEmptyComponent={
             <View style={styles.centerContainer}>
               <Text style={styles.emptyText}>No items found matching these filters.</Text>
@@ -478,11 +536,11 @@ export default function AdminCatalogScreen() {
         </Pressable>
       </Modal>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      <View style={[screenShellStyles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Home"
-          style={styles.homeButton}
+          style={screenShellStyles.homeButton}
           onPress={() => router.replace("/admin" as Href)}
         >
           <SymbolView name="house.fill" tintColor={MAIZE} size={28} />
@@ -491,304 +549,3 @@ export default function AdminCatalogScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: BLUE,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 10,
-  },
-  backButton: {
-    padding: 8,
-    marginLeft: -8,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#FFF",
-    marginLeft: 10,
-  },
-  filterBar: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 8,
-    backgroundColor: "rgba(0,0,0,0.1)",
-  },
-  filterButton: {
-    flex: 1,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 8,
-    padding: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-  },
-  filterLabel: {
-    fontSize: 10,
-    color: "rgba(255,255,255,0.5)",
-    textTransform: "uppercase",
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  filterValue: {
-    fontSize: 12,
-    color: "#FFF",
-    fontWeight: "600",
-    marginBottom: 2,
-  },
-  gridContent: {
-    padding: GAP,
-    paddingBottom: 100,
-  },
-  columnWrapper: {
-    justifyContent: "flex-start",
-    gap: GAP,
-    marginBottom: GAP,
-  },
-  itemCard: {
-    width: ITEM_WIDTH,
-    aspectRatio: 1,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  itemImage: {
-    width: "100%",
-    height: "100%",
-  },
-  placeholderImage: {
-    backgroundColor: MAIZE_SOFT,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  itemOverlay: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "rgba(0,39,76,0.7)",
-    padding: 6,
-  },
-  itemCategory: {
-    color: "#FFF",
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  itemDate: {
-    color: MAIZE,
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 100,
-  },
-  emptyText: {
-    color: "rgba(255,255,255,0.6)",
-    fontSize: 16,
-    textAlign: "center",
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContent: {
-    backgroundColor: "#FFF",
-    width: "85%",
-    borderRadius: 20,
-    padding: 20,
-    maxHeight: "85%",
-  },
-  editModalContent: {
-    height: "90%",
-  },
-  editModalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 15,
-  },
-  closeButton: {
-    padding: 4,
-  },
-  editForm: {
-    flex: 1,
-  },
-  editImagePreview: {
-    width: "100%",
-    height: 200,
-    borderRadius: 12,
-    marginBottom: 15,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: BLUE_MID,
-    textTransform: "uppercase",
-    marginBottom: 6,
-    marginTop: 12,
-  },
-  textInput: {
-    backgroundColor: "#F5F5F5",
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 15,
-    color: BLUE,
-    borderWidth: 1,
-    borderColor: "#DDD",
-  },
-  dropdownTrigger: {
-    backgroundColor: "#F5F5F5",
-    borderRadius: 8,
-    padding: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#DDD",
-  },
-  dropdownTriggerText: {
-    fontSize: 15,
-    color: BLUE,
-  },
-  textArea: {
-    height: 80,
-    textAlignVertical: "top",
-  },
-  categoryPicker: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 5,
-  },
-  catChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 15,
-    backgroundColor: "#EEE",
-    borderWidth: 1,
-    borderColor: "#DDD",
-  },
-  catChipSelected: {
-    backgroundColor: BLUE,
-    borderColor: BLUE,
-  },
-  catChipText: {
-    fontSize: 12,
-    color: BLUE_MID,
-  },
-  catChipTextSelected: {
-    color: "#FFF",
-    fontWeight: "600",
-  },
-  statusRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 15,
-  },
-  statusChip: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: "#EEE",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#DDD",
-  },
-  statusChipSelected: {
-    backgroundColor: MAIZE,
-    borderColor: MAIZE,
-  },
-  statusChipText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: BLUE_MID,
-  },
-  statusChipTextSelected: {
-    color: BLUE,
-  },
-  infoRow: {
-    flexDirection: "row",
-    marginTop: 20,
-    paddingTop: 15,
-    borderTopWidth: 1,
-    borderTopColor: "#EEE",
-    justifyContent: "space-between",
-  },
-  infoLabel: {
-    fontSize: 12,
-    color: "rgba(0,0,0,0.4)",
-  },
-  infoValue: {
-    fontSize: 12,
-    color: BLUE_MID,
-    fontWeight: "600",
-  },
-  saveButton: {
-    backgroundColor: MAIZE,
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: "center",
-    marginTop: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  saveButtonText: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: BLUE,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: BLUE,
-    marginBottom: 15,
-    textAlign: "center",
-  },
-  modalOption: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEE",
-  },
-  modalOptionText: {
-    fontSize: 16,
-    color: BLUE_MID,
-    textAlign: "center",
-  },
-  selectedOptionText: {
-    color: MAIZE,
-    fontWeight: "700",
-  },
-  footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: MAIZE,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-  },
-  homeButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: BLUE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

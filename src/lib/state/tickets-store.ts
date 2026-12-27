@@ -31,11 +31,6 @@ export function getAdminTickets(): SubmittedAdminTicket[] {
 }
 
 let clientTickets: SubmittedClientTicket[] = [];
-const clientListeners = new Set<() => void>();
-
-function clientNotify() {
-  clientListeners.forEach((listener) => listener());
-}
 
 export function getClientTickets(): SubmittedClientTicket[] {
   return clientTickets;

@@ -5,11 +5,9 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Dimensions,
   FlatList,
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   View
 } from "react-native";
@@ -18,12 +16,12 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { claimCatalogItem, findMatchingItems, getCatalogImageUrl } from "@/lib/campus/catalog-service";
 import type { ItemCategory } from "@/lib/constants/item-categories";
 import type { CatalogItem } from "@/lib/types/database";
-import { BLUE, MAIZE, MAIZE_SOFT } from "@/styles/theme";
-
-const { width } = Dimensions.get("window");
-const COLUMN_COUNT = 2;
-const GAP = 12;
-const ITEM_WIDTH = (width - (GAP * (COLUMN_COUNT + 1))) / COLUMN_COUNT;
+import {
+  ITEM_RESULTS_COLUMN_COUNT,
+  itemResultsStyles as styles,
+} from "@/styles/item-results-styles";
+import { screenShellStyles } from "@/styles/screen-shell-styles";
+import { BLUE, MAIZE } from "@/styles/theme";
 
 export default function ItemResultsScreen() {
   const router = useRouter();
@@ -43,7 +41,6 @@ const [result, setResult] = useState<{
   items: CatalogItem[];
   error: string | null;
 } | null>(null);
-const [loadingMore, setLoadingMore] = useState(false);
 
 // Identifies the current search. Changes when params change or on retry.
 const requestKey = JSON.stringify([
@@ -159,7 +156,7 @@ useEffect(() => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={[]}>
+    <SafeAreaView style={screenShellStyles.safeArea} edges={[]}>
       <Stack.Screen options={{ headerShown: false, title: "Matches" }} />
       
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
@@ -208,22 +205,17 @@ useEffect(() => {
           data={items}
           renderItem={renderItem}
           keyExtractor={(item) => item.id.toString()}
-          numColumns={COLUMN_COUNT}
+          numColumns={ITEM_RESULTS_COLUMN_COUNT}
           contentContainerStyle={styles.gridContent}
           columnWrapperStyle={styles.columnWrapper}
-          onEndReachedThreshold={0.5}
-          onEndReached={() => {
-            // Pagination logic would go here
-          }}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={MAIZE} style={{ margin: 20 }} /> : <View />}
         />
       )}
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      <View style={[screenShellStyles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Home"
-          style={styles.homeButton}
+          style={screenShellStyles.homeButton}
           onPress={() => router.replace("/client" as Href)}
         >
           <SymbolView
@@ -251,7 +243,7 @@ useEffect(() => {
                 />
                 <Text style={styles.modalTitle}>Claim this item?</Text>
                 <Text style={styles.modalDescription}>
-                  Submit a ticket to claim these {selectedItem.description} from <Text style={{ fontWeight: "800" }}>{selectedItem.front_desk_buildings?.name || "The Duderstadt Center"}</Text>. It will be removed from the catalog for 24 hours, but you'll still need to pick it up.
+                  Submit a ticket to claim these {selectedItem.description} from <Text style={{ fontWeight: "800" }}>{selectedItem.front_desk_buildings?.name || "The Duderstadt Center"}</Text>. It will be removed from the catalog for 24 hours, but you&apos;ll still need to pick it up.
                 </Text>
                 
                 <View style={styles.modalActions}>
@@ -282,214 +274,3 @@ useEffect(() => {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: BLUE,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 15,
-  },
-  backButton: {
-    padding: 8,
-    marginLeft: -8,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#FFF",
-    marginLeft: 10,
-  },
-  gridContent: {
-    padding: GAP,
-    paddingBottom: 100,
-  },
-  columnWrapper: {
-    justifyContent: "flex-start",
-    gap: GAP,
-    marginBottom: GAP,
-  },
-  itemCard: {
-    width: ITEM_WIDTH,
-    aspectRatio: 1,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    overflow: "hidden",
-    borderWidth: 1.5,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-  },
-  itemImage: {
-    width: "100%",
-    height: "100%",
-  },
-  placeholderImage: {
-    backgroundColor: MAIZE_SOFT,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  imageContainer: {
-    width: "100%",
-    height: "100%",
-  },
-  claimBadge: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    backgroundColor: MAIZE,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  claimBadgeText: {
-    color: BLUE,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  claimModalCard: {
-    backgroundColor: "#FFF",
-    borderRadius: 24,
-    padding: 24,
-    width: "100%",
-    maxWidth: 340,
-    alignItems: "center",
-  },
-  modalItemImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 16,
-    marginBottom: 20,
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: BLUE,
-    marginBottom: 12,
-    textAlign: "center",
-  },
-  modalDescription: {
-    fontSize: 14,
-    color: "#4B5563",
-    lineHeight: 20,
-    textAlign: "center",
-    marginBottom: 24,
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: 12,
-    width: "100%",
-  },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cancelButton: {
-    backgroundColor: "#F3F4F6",
-  },
-  submitButton: {
-    backgroundColor: MAIZE,
-  },
-  cancelButtonText: {
-    color: BLUE,
-    fontWeight: "700",
-    fontSize: 16,
-  },
-  submitButtonText: {
-    color: BLUE,
-    fontWeight: "700",
-    fontSize: 16,
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 40,
-  },
-  loadingText: {
-    marginTop: 15,
-    color: "#FFF",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  errorText: {
-    color: "#FFF",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  retryButton: {
-    backgroundColor: MAIZE,
-    paddingHorizontal: 30,
-    paddingVertical: 12,
-    borderRadius: 25,
-  },
-  retryText: {
-    color: BLUE,
-    fontWeight: "700",
-  },
-  emptyTitle: {
-    color: "#FFF",
-    fontSize: 20,
-    fontWeight: "700",
-    marginTop: 20,
-  },
-  emptySubtitle: {
-    color: "rgba(255, 255, 255, 0.7)",
-    textAlign: "center",
-    marginTop: 10,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 30,
-  },
-  homeActionButton: {
-    backgroundColor: MAIZE,
-    paddingHorizontal: 30,
-    paddingVertical: 14,
-    borderRadius: 25,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 5,
-  },
-  homeActionText: {
-    color: BLUE,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: MAIZE,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-  },
-  homeButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: BLUE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
