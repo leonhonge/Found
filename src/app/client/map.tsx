@@ -128,16 +128,9 @@ export default function MapScreen() {
           </>
         )}
       </MapView>
-      <View
-        style={{
-          position: "absolute", top: insets.top + 50, left: 12, right: 12,
-          flexDirection: "row", alignItems: "center",
-          backgroundColor: "#FFF", borderRadius: 12, paddingHorizontal: 14,
-          elevation: 4, shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
-        }}
-      >
+      <View style={[locationStyles.searchBar, { top: insets.top + 50 }]}>
         <TextInput
-          style={{ flex: 1, height: 46, color: "#000" }}
+          style={locationStyles.searchInput}
           placeholder="Search a building or address"
           placeholderTextColor="#777"
           value={query}
@@ -148,10 +141,10 @@ export default function MapScreen() {
         />
         {searching && <ActivityIndicator color="#00274C" />}
         {query.length > 0 && !searching && (
-        <Pressable onPress={() => setQuery("")} hitSlop={12} accessibilityLabel="Clear search">
-          <Text style={{ fontSize: 18, color: "#777" }}>✕</Text>
-        </Pressable>
-      )}
+          <Pressable onPress={() => setQuery("")} hitSlop={12} accessibilityLabel="Clear search">
+            <Text style={locationStyles.searchClearText}>✕</Text>
+          </Pressable>
+        )}
       </View>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Text style={styles.hint}>

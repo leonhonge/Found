@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants/item-categories";
 import { addClientTicket } from "@/lib/state/tickets-store";
 import { lostStyles } from "@/styles/client-lost-styles";
+import { screenShellStyles } from "@/styles/screen-shell-styles";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -69,7 +70,7 @@ function formatDateRange(start: Date | null, end: Date | null): string {
   return `${formatDate(start)} – ${formatDate(end)}`;
 }
 
-function getCalendarDays(month: Date): Array<Date | null> {
+function getCalendarDays(month: Date): (Date | null)[] {
   const firstDayOfMonth = new Date(
     month.getFullYear(),
     month.getMonth(),
@@ -102,7 +103,6 @@ export default function LostItemForm() {
   const marker = useMarker();
   const nearbyBuildings = marker?.nearbyBuildings ?? [];
   
-  const currentMarkerId = marker?.savedAt ?? null;
   const location = marker?.label ?? "";
 
 
@@ -249,7 +249,7 @@ export default function LostItemForm() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={[]}>
+    <SafeAreaView style={screenShellStyles.safeArea} edges={[]}>
       <StatusBar style="light" />
       <Stack.Screen
         options={{ headerShown: false, title: "Find Lost Item" }}
@@ -402,21 +402,21 @@ export default function LostItemForm() {
 
       <View
         style={[
-          styles.footer,
+          screenShellStyles.footer,
           { paddingBottom: Math.max(insets.bottom, 10) },
         ]}
       >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Home"
-          style={styles.homeButton}
+          style={screenShellStyles.homeButton}
           onPress={() => router.replace("/client" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}
             tintColor={MAIZE}
             size={28}
-            fallback={<Text style={styles.homeFallback}>⌂</Text>}
+            fallback={<Text style={screenShellStyles.homeFallback}>⌂</Text>}
           />
         </Pressable>
       </View>

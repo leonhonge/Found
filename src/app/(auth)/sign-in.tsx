@@ -2,7 +2,6 @@ import { getPortalAccess, type PortalRole } from "@/lib/auth/authorization";
 import { authStyles as styles } from "@/styles/auth-styles";
 import { BLUE } from "@/styles/theme";
 import { supabase } from "@/lib/supabase/client";
-import * as Linking from "expo-linking";
 import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
