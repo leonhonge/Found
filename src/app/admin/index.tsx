@@ -1,5 +1,6 @@
 import { PortalSignOutButton } from "@/components/portal-sign-out-button";
 import { landingStyles } from "@/styles/landing-styles";
+import { SPACING } from "@/styles/theme";
 import { type Href, Stack, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,7 +26,7 @@ export default function Index() {
             onPress={() => router.push("/admin/lost" as Href)}
             style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <View style={{ gap: 4 }}>
+            <View style={{ gap: SPACING.xxs }}>
               <Text style={styles.cardTitle}>New Report</Text>
               <Text style={styles.cardSubtitle}>Catalog a newly found item with AI identification.</Text>
             </View>
@@ -39,7 +40,7 @@ export default function Index() {
             onPress={() => router.push("/admin/tickets" as Href)}
             style={({ pressed }) => [styles.card, pressed && styles.buttonPressed]}
           >
-            <View style={{ gap: 4 }}>
+            <View style={{ gap: SPACING.xxs }}>
               <Text style={styles.cardTitle}>Inventory Catalog</Text>
               <Text style={styles.cardSubtitle}>Review and manage all submitted items and tickets.</Text>
             </View>

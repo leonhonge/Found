@@ -23,7 +23,7 @@ export async function requestImageDescription(
       try {
         const body = await error.context.json();
         details = body.error || JSON.stringify(body);
-      } catch (e) {
+      } catch {
         // Fallback if not JSON
       }
     }
@@ -42,7 +42,7 @@ export async function requestImageDescription(
  */
 export async function requestMatchVerification(
   ticketDescription: string,
-  potentialMatches: Array<{ id: number; description: string }>
+  potentialMatches: { id: number; description: string }[]
 ): Promise<number[]> {
   const { data, error } = await supabase.functions.invoke("match-items", {
     body: { ticketDescription, potentialMatches },
@@ -54,7 +54,7 @@ export async function requestMatchVerification(
       try {
         const body = await error.context.json();
         details = body.error || JSON.stringify(body);
-      } catch (e) {
+      } catch {
         // Fallback
       }
     }

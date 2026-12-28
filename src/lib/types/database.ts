@@ -48,8 +48,3 @@ export type CatalogQuery = {
   submitted_at: string;
 };
 
-function check<T>(result: { data: T | null; error: { message: string } | null }): T {
-  if (result.error) throw new Error(result.error.message);
-  return result.data as T;
-}
-

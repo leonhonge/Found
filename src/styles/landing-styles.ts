@@ -1,16 +1,16 @@
-import { BLUE, MAIZE } from "@/styles/theme";
+import { BLUE, FONT_SIZE, MAIZE, RADIUS, SPACING, WHITE } from "@/styles/theme";
 import { StyleSheet } from "react-native";
 
 export const landingStyles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: BLUE },
-  container: { flex: 1, justifyContent: "center", paddingHorizontal: 28, gap: 40 },
-  actions: { gap: 16 },
-  hero: { gap: 12 },
+  container: { flex: 1, justifyContent: "center", paddingHorizontal: 28, gap: SPACING.xxl },
+  actions: { gap: SPACING.md },
+  hero: { gap: SPACING.sm },
   kicker: {
-    fontSize: 14, fontWeight: "700", letterSpacing: 1.5,
+    fontSize: FONT_SIZE.body, fontWeight: "700", letterSpacing: 1.5,
     textTransform: "uppercase", color: MAIZE,
   },
-  title: { fontSize: 44, fontWeight: "900", color: "#fff", lineHeight: 50 },
+  title: { fontSize: 44, fontWeight: "900", color: WHITE, lineHeight: 50 },
   subtitle: { fontSize: 18, lineHeight: 26, color: "#C5D4E8", maxWidth: 340 },
   button: {
     backgroundColor: MAIZE, paddingVertical: 20, paddingHorizontal: 28,
@@ -22,7 +22,7 @@ export const landingStyles = StyleSheet.create({
     elevation: 5,
   },
   buttonPressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
-  buttonText: { color: BLUE, fontSize: 20, fontWeight: "800" },
+  buttonText: { color: BLUE, fontSize: FONT_SIZE.heading, fontWeight: "800" },
   secondaryButton: {
     backgroundColor: MAIZE, paddingVertical: 20, paddingHorizontal: 28,
     borderRadius: 22, alignItems: "center",
@@ -43,16 +43,16 @@ export const landingStyles = StyleSheet.create({
   },
   card: {
     backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderRadius: 24,
-    padding: 24,
-    gap: 16,
+    borderRadius: RADIUS.xxxl,
+    padding: SPACING.xl,
+    gap: SPACING.md,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
   },
   cardTitle: {
-    fontSize: 24,
+    fontSize: FONT_SIZE.title,
     fontWeight: "800",
-    color: "#fff",
+    color: WHITE,
   },
   cardSubtitle: {
     fontSize: 15,
@@ -73,7 +73,7 @@ export const landingStyles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
-  signOutText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  signOutText: { color: WHITE, fontSize: FONT_SIZE.body, fontWeight: "700" },
   signOutError: {
     color: "#FFD4D4",
     fontSize: 13,

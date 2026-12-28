@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { MAIZE } from "./theme";
+import { BLUE, FONT_SIZE, MAIZE, RADIUS, SPACING, WHITE } from "./theme";
 
 export const locationStyles = StyleSheet.create({
   flex: { flex: 1 },
@@ -8,25 +8,25 @@ export const locationStyles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "#fff",
-    padding: 16,
-    gap: 12,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    backgroundColor: WHITE,
+    padding: SPACING.md,
+    gap: SPACING.sm,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
   },
   hint: { fontSize: 14, color: "#445066", textAlign: "center" },
-  row: { flexDirection: "row", gap: 12 },
-  btn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center" },
+  row: { flexDirection: "row", gap: SPACING.sm },
+  btn: { flex: 1, paddingVertical: 14, borderRadius: RADIUS.md, alignItems: "center" },
   primary: { backgroundColor: MAIZE },
-  primaryText: { color: "#00274C", fontWeight: "700", fontSize: 16 },
+  primaryText: { color: BLUE, fontWeight: "700", fontSize: 16 },
   secondary: { backgroundColor: "#EEF1F6" },
-  secondaryText: { color: "#00274C", fontWeight: "600", fontSize: 16 },
+  secondaryText: { color: BLUE, fontWeight: "600", fontSize: 16 },
   mapButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: SPACING.xs,
     marginTop: 10,
-    paddingVertical: 12,
+    paddingVertical: SPACING.sm,
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
@@ -34,5 +34,27 @@ export const locationStyles = StyleSheet.create({
   },
   mapButtonSet: { backgroundColor: MAIZE },
   mapButtonText: { color: MAIZE, fontWeight: "600", flexShrink: 1 },
-  });
-  
+  searchBar: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: WHITE,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    elevation: 4,
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  searchInput: {
+    flex: 1,
+    height: 46,
+    color: "#000",
+  },
+  searchClearText: {
+    fontSize: FONT_SIZE.subtitle,
+    color: "#777",
+  },
+});

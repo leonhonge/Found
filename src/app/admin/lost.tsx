@@ -1,4 +1,4 @@
-import DateTimePicker from "@expo/ui/community/datetime-picker";
+import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Image } from "expo-image";
 import { Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -22,7 +22,8 @@ import {
 import { requestImageDescription } from "@/lib/services/ai/image-client";
 import { addAdminTicket } from "@/lib/state/tickets-store";
 import { lostStyles } from "@/styles/admin-lost-styles";
-import { MAIZE } from "@/styles/theme";
+import { FONT_SIZE, MAIZE } from "@/styles/theme";
+import { screenShellStyles } from "@/styles/screen-shell-styles";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -315,7 +316,7 @@ export default function LostItemForm() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={[]}>
+    <SafeAreaView style={screenShellStyles.safeArea} edges={[]}>
       <Stack.Screen
         options={{ headerShown: false, title: "Report Lost Item" }}
       />
@@ -469,7 +470,7 @@ export default function LostItemForm() {
                     : "Add a campus location")}
               </Text>
               {selectedBuilding && (
-                <Text style={{ fontSize: 12, color: MAIZE, fontWeight: '600', marginTop: 2 }}>
+                <Text style={{ fontSize: FONT_SIZE.caption, color: MAIZE, fontWeight: "600", marginTop: 2 }}>
                   Matched to: {selectedBuilding.name}
                 </Text>
               )}
@@ -531,21 +532,21 @@ export default function LostItemForm() {
 
       <View
         style={[
-          styles.footer,
+          screenShellStyles.footer,
           { paddingBottom: Math.max(insets.bottom, 10) },
         ]}
       >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Home"
-          style={styles.homeButton}
+          style={screenShellStyles.homeButton}
           onPress={() => router.replace("/admin" as Href)}
         >
           <SymbolView
             name={{ ios: "house.fill", android: "home", web: "home" }}
             tintColor={MAIZE}
             size={28}
-            fallback={<Text style={styles.homeFallback}>⌂</Text>}
+            fallback={<Text style={screenShellStyles.homeFallback}>⌂</Text>}
           />
         </Pressable>
       </View>

@@ -1,0 +1,162 @@
+import { StyleSheet } from "react-native";
+import {
+  BLUE,
+  BLUE_MID,
+  FIELD_SHADOW,
+  FONT_SIZE,
+  MAIZE,
+  RADIUS,
+  SPACING,
+  WHITE,
+} from "./theme";
+
+export const lostFormSharedStyles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 14,
+    paddingBottom: SPACING.xl,
+    gap: 14,
+  },
+  headerSpace: {
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: WHITE,
+    letterSpacing: 0.5,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.xxl,
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fieldCard: {
+    backgroundColor: "#fff",
+    borderRadius: RADIUS.xxl,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+    borderLeftWidth: 5,
+    borderLeftColor: MAIZE,
+    ...FIELD_SHADOW,
+  },
+  fieldCardStack: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
+  fieldCardPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
+  },
+  fieldCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  fieldLabel: {
+    fontSize: FONT_SIZE.caption,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: BLUE_MID,
+  },
+  fieldValue: {
+    fontSize: FONT_SIZE.subtitle,
+    fontWeight: "600",
+    color: BLUE,
+  },
+  fieldPlaceholder: {
+    fontSize: FONT_SIZE.subtitle,
+    fontWeight: "500",
+    color: "#8A96A8",
+  },
+  chevronFallback: {
+    color: MAIZE,
+    fontSize: 22,
+    fontWeight: "700",
+  },
+  submitBar: {
+    backgroundColor: BLUE_MID,
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitText: {
+    color: MAIZE,
+    fontSize: FONT_SIZE.subtitle,
+    fontWeight: "700",
+    letterSpacing: 0.3,
+  },
+  resetButton: {
+    backgroundColor: BLUE_MID,
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 203, 5, 0.25)",
+  },
+  resetText: {
+    color: "#B8C4D6",
+    fontSize: 13,
+    fontWeight: "600",
+    letterSpacing: 0.3,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 39, 76, 0.55)",
+    justifyContent: "center",
+    padding: SPACING.xl,
+  },
+  modalCard: {
+    backgroundColor: "#fff",
+    borderRadius: RADIUS.xxl,
+    padding: 18,
+    gap: 10,
+    borderTopWidth: 4,
+    borderTopColor: MAIZE,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: BLUE,
+    textAlign: "center",
+    marginBottom: 4,
+  },
+  optionRow: {
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: RADIUS.lg,
+    backgroundColor: "#F4F7FB",
+  },
+  optionRowSelected: {
+    backgroundColor: MAIZE,
+  },
+  optionText: {
+    fontSize: 17,
+    textAlign: "center",
+    fontWeight: "600",
+    color: BLUE,
+  },
+  modalSecondaryText: {
+    color: BLUE,
+    fontWeight: "700",
+    fontSize: 16,
+  },
+  modalSaveText: {
+    color: MAIZE,
+    fontWeight: "700",
+    fontSize: 16,
+  },
+});

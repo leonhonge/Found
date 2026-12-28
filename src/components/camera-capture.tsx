@@ -1,6 +1,7 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRef, useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
+import { SPACING } from "@/styles/theme";
 
 import { saveCapturedPhoto } from "@/lib/utils/photo-utils";
 
@@ -78,16 +79,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   controls: {
-    padding: 24,
-    gap: 12,
+    padding: SPACING.xl,
+    gap: SPACING.sm,
     backgroundColor: "#000",
   },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
-    gap: 12,
+    padding: SPACING.xl,
+    gap: SPACING.sm,
   },
   message: {
     textAlign: "center",
